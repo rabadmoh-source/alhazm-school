@@ -352,7 +352,7 @@ if(['pd','family'].includes(new URLSearchParams(window.location.search).get('haz
      current.textContent='';
      const viewer=doc.createElement('iframe');
      viewer.id='alhazm-daily-duty-inline';viewer.title='مناوبة اليوم';
-     viewer.src=new URL('duty-today.html?compact=1',location.href).href;
+     viewer.src=new URL('duty-today.html?compact=1&v=20261203-2',location.href).href;
      viewer.style.cssText='display:block;width:100%;height:225px;border:0;border-radius:10px;background:transparent';
      current.appendChild(viewer);
    }
@@ -360,7 +360,7 @@ if(['pd','family'].includes(new URLSearchParams(window.location.search).get('haz
    if(duty&&!doc.getElementById('alhazm-duty-manager')){
      const box=doc.createElement('div');box.id='alhazm-duty-manager';box.className='card';
      box.style.cssText='margin:12px 0;padding:12px';
-     const link=doc.createElement('a');link.href=new URL('duty-today.html',location.href).href;
+     const link=doc.createElement('a');link.href=new URL('duty-today.html?v=20261203-2',location.href).href;
      link.target='_blank';link.rel='noopener';link.textContent='📅 مراجعة المناوبات ورفع PDF أو Excel';
      link.style.cssText='display:inline-block;background:#70558d;color:white;text-decoration:none;padding:10px 14px;border-radius:10px';
      box.appendChild(link);duty.appendChild(box);
