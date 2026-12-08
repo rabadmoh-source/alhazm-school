@@ -154,7 +154,7 @@ async function loadWinners(){
   const pending=related.filter(r=>r.review_status==="pending").length;
   const unique=new Map();
   for(const r of related.filter(r=>r.review_status==="correct")){const k=wheelKey(r);if(!unique.has(k))unique.set(k,r)}
-  const pool=[...unique.values()],winner=winners.find(w=>w.question_id===q.id);
+  const pool=[...unique.values()],winner=winners.find(w=>w.question_id===q.id);const previous=winners.filter(w=>w.question_id!==q.id&&w.participant_group===q.group_name&&w.announced_at&&questions.some(p=>p.id===w.question_id&&p.shared_at<q.shared_at)).sort((a,b)=>new Date(b.announced_at)-new Date(a.announced_at))[0];const rotationAvailable=!!previous&&pool.some(p=>wheelKey(p)!==wheelKey(previous));const redoAvailable=!!winner&&!winner.announced_at&&!!previous&&!!q.closed_at&&pending===0&&pool.some(p=>wheelKey(p)!==wheelKey(winner)&&wheelKey(p)!==wheelKey(previous));
   const canDraw=!!q.closed_at&&pending===0&&pool.length>0&&!winner;
   const reason=!q.closed_at?"يجب إغلاق هذا السؤال من بنك الأسئلة قبل القرعة.":pending?"توجد "+pending+" إجابة بانتظار المراجعة.":!pool.length?"لا توجد إجابات صحيحة مؤهلة.":"";
   const names=pool.map(x=>'<span>'+esc(x.participant_name)+(x.student_class?' · '+esc(x.student_class):'')+'</span>').join("");
@@ -162,14 +162,15 @@ async function loadWinners(){
    '<div class="wheel-shell"><div class="wheel-pointer"></div><div class="wheel-disc">'+wheelSvg(pool)+'</div></div>'+
    '<div class="wheel-count">إجمالي المشاركات: '+related.length+' · المؤهلون: '+pool.length+' · بانتظار المراجعة: '+pending+'</div>'+
    '<p class="wheel-question"><b>السؤال المنشور:</b> '+esc(q.question)+'</p>'+
-   '<div class="wheel-stage">'+(q.closed_at?'🔒 السؤال مغلق':'🟢 السؤال مفتوح')+'</div>'+
+   '<div class="wheel-stage">'+(q.closed_at?'🔒 السؤال مغلق':'🟢 السؤال مفتوح')+' · نشر: '+esc(new Date(q.shared_at).toLocaleDateString("ar-OM"))+'</div>'+ (previous?'<p class="small muted">فائز التحدي السابق: '+esc(previous.participant_name)+'</p>':'')+
    (winner?'<p class="wheel-winner">🏆 الفائز: <b>'+esc(winner.participant_name)+'</b>'+(winner.student_class?' · '+esc(winner.student_class):'')+'</p>'+
-     (winner.announced_at?'<p class="wheel-stage">✓ تم اعتماد إعلان الفائز</p>':'<button class="btn" data-announce="'+esc(q.id)+'">اعتماد إعلان الفائز</button>'):
-    '<p class="wheel-winner" data-wheel-result>لم تُجرَ القرعة بعد</p><button class="btn" data-draw="'+esc(q.id)+'" '+(canDraw?'':'disabled')+'>🎡 تدوير عجلة الفائز</button>'+
+     (winner.announced_at?'<p class="wheel-stage">✓ تم اعتماد إعلان الفائز</p>':'<button class="btn" data-announce="'+esc(q.id)+'">اعتماد إعلان الفائز</button>'+(redoAvailable?'<button class="btn" style="background:#8a6b34;margin-top:8px" data-redraw="'+esc(q.id)+'">↻ إعادة القرعة للتناوب</button>':'')):
+    '<p class="wheel-winner" data-wheel-result>لم تُجرَ القرعة بعد</p>'+(rotationAvailable?'<label class="small"><input type="checkbox" data-rotate-prior> تطبيق تناوب الفوز (إذا أُعلن الضابط مسبقًا)</label>':'')+'<button class="btn" data-draw="'+esc(q.id)+'" '+(canDraw?'':'disabled')+'>🎡 تدوير عجلة الفائز</button>'+
       (reason?'<p class="small muted">'+esc(reason)+'</p>':''))+
    '<details class="wheel-names"><summary>عرض جميع أسماء المؤهلين ('+pool.length+')</summary><div class="wheel-name-list">'+(names||'لا يوجد مؤهلون بعد')+'</div></details></article>';
  }).join("");
  const byQuestion=id=>questions.find(x=>x.id===id);
+ const priorWinner=q=>winners.filter(w=>w.question_id!==q.id&&w.participant_group===q.group_name&&w.announced_at&&questions.some(p=>p.id===w.question_id&&p.shared_at<q.shared_at)).sort((a,b)=>new Date(b.announced_at)-new Date(a.announced_at))[0];
  list.querySelectorAll("[data-draw]").forEach(button=>button.onclick=async()=>{
   const id=button.dataset.draw,q=byQuestion(id),card=button.closest(".wheel-card");
   if(!q||!confirm("إجراء القرعة النهائية لفئة "+q.group_name+"؟ لا يمكن إعادة السحب بعد الحفظ."))return;
@@ -188,7 +189,8 @@ async function loadWinners(){
    for(const r of latestResponses.filter(r=>r.review_status==="correct"&&r.participant_group===q.group_name)){
     const key=wheelKey(r);if(!eligible.has(key))eligible.set(key,r)
    }
-   const pool=[...eligible.values()];
+   let pool=[...eligible.values()];
+   if(card.querySelector("[data-rotate-prior]")?.checked){const previous=priorWinner(q);const alternative=previous?pool.filter(p=>wheelKey(p)!==wheelKey(previous)):pool;if(alternative.length)pool=alternative;}
    if(!pool.length)throw Error("لا توجد إجابات صحيحة معتمدة.");
    // Rejection sampling prevents modulo bias. One participant counts once per question.
    const max=4294967296,limit=Math.floor(max/pool.length)*pool.length,buf=new Uint32Array(1);
@@ -205,11 +207,38 @@ async function loadWinners(){
    disc.innerHTML=wheelSvg(pool);
    const stopSound=qualitySpinSound();
    let completed=false;
-   const finish=()=>{if(completed)return;completed=true;stopSound();output.innerHTML='🏆 الفائز: <b>'+esc(winner.participant_name)+'</b>';status.textContent="✓ حُفظت القرعة لفئة "+q.group_name+" بنجاح.";const announce=document.createElement("button");announce.className="btn";announce.textContent="اعتماد إعلان الفائز";announce.onclick=async()=>{if(!confirm("اعتماد نتيجة القرعة نهائيًا؟"))return;announce.disabled=true;try{const res=await fetch(ROOT+"/rest/v1/hazm_quality_minute_winners?question_id=eq."+encodeURIComponent(id)+"&announced_at=is.null",{method:"PATCH",headers:{...apiHeaders(token),Prefer:"return=representation"},body:JSON.stringify({announced_at:new Date().toISOString()})});if(!res.ok||(await res.json()).length!==1)throw Error("لم يُعتمد الإعلان");await loadWinners()}catch(e){status.textContent="⚠️ "+e.message;announce.disabled=false}};button.replaceWith(announce);qualityCelebrate(winner.participant_name,q.group_name)};
+   const finish=()=>{if(completed)return;completed=true;stopSound();output.innerHTML='🏆 الفائز: <b>'+esc(winner.participant_name)+'</b>';status.textContent="✓ حُفظت القرعة لفئة "+q.group_name+" بنجاح.";const announce=document.createElement("button");announce.className="btn";announce.textContent="اعتماد إعلان الفائز";announce.onclick=async()=>{if(!confirm("اعتماد نتيجة القرعة نهائيًا؟"))return;announce.disabled=true;try{const res=await fetch(ROOT+"/rest/v1/hazm_quality_minute_winners?question_id=eq."+encodeURIComponent(id)+"&announced_at=is.null",{method:"PATCH",headers:{...apiHeaders(token),Prefer:"return=representation"},body:JSON.stringify({announced_at:new Date().toISOString()})});if(!res.ok||(await res.json()).length!==1)throw Error("لم يُعتمد الإعلان");await loadWinners()}catch(e){status.textContent="⚠️ "+e.message;announce.disabled=false}};button.replaceWith(announce);const refresh=document.createElement("button");refresh.className="btn";refresh.textContent="تحديث خيارات القرعة";refresh.style.marginTop="8px";refresh.onclick=loadWinners;announce.insertAdjacentElement("afterend",refresh);qualityCelebrate(winner.participant_name,q.group_name)};
    disc.addEventListener("transitionend",finish,{once:true});
    disc.style.transform="rotate("+offset+"deg)";
    setTimeout(finish,5700);
   }catch(e){output.textContent="⚠️ "+e.message;status.textContent=output.textContent;button.disabled=false}
+ });
+ list.querySelectorAll("[data-redraw]").forEach(button=>button.onclick=async()=>{
+  const id=button.dataset.redraw,q=byQuestion(id),previous=q&&priorWinner(q);
+  const old=winners.find(w=>w.question_id===id);
+  if(!q||!previous||!old||old.announced_at)return;
+  if(!confirm("إعادة القرعة لفئة "+q.group_name+"؟\nالفائز الحالي: "+old.participant_name+"\nالفائز السابق: "+previous.participant_name+"\nأؤكد أن الاسمين يعودان إلى الشخص نفسه وأن تطبيق التناوب معتمد. ستُستبدل النتيجة غير المعلنة فقط."))return;
+  const card=button.closest(".wheel-card"),controls=card.querySelectorAll("button");controls.forEach(b=>b.disabled=true);
+  try{
+   const auth=await window.HazmQualityAuth.get();if(!auth)throw Error("انتهت جلسة الإدارة.");
+   const liveQ=await get("hazm_quality_question_bank?select=id,closed_at,shared_at&id=eq."+encodeURIComponent(id));
+   if(liveQ.length!==1||!liveQ[0].closed_at||liveQ[0].shared_at!==q.shared_at)throw Error("تغيّر السؤال؛ حدّثي الصفحة.");
+   const live=await get("hazm_quality_minute_winners?select=*&question_id=eq."+encodeURIComponent(id));
+   if(live.length!==1||live[0].announced_at||live[0].response_id!==old.response_id)throw Error("تغيّرت نتيجة القرعة أو اعتُمد إعلانها؛ حدّثي الصفحة.");
+   const latest=await get("hazm_quality_minute_responses?select=id,question_id,participant_name,participant_group,student_class,review_status&question_id=eq."+encodeURIComponent(id)+"&participant_group=eq."+encodeURIComponent(q.group_name)+"&limit=10000");
+   if(latest.some(r=>r.review_status==="pending"))throw Error("توجد إجابات بانتظار المراجعة.");
+   const eligible=new Map();for(const r of latest.filter(r=>r.review_status==="correct"&&r.participant_group===q.group_name)){const key=wheelKey(r);if(key!==wheelKey(old)&&key!==wheelKey(previous)&&!eligible.has(key))eligible.set(key,r)}
+   const pool=[...eligible.values()];if(!pool.length)throw Error("لا يوجد مؤهل آخر للقرعة.");
+   const max=4294967296,limit=Math.floor(max/pool.length)*pool.length,buf=new Uint32Array(1);let random;do{crypto.getRandomValues(buf);random=buf[0]}while(random>=limit);
+   const index=random%pool.length,winner=pool[index];
+   const url=ROOT+"/rest/v1/hazm_quality_minute_winners?question_id=eq."+encodeURIComponent(id)+"&response_id=eq."+encodeURIComponent(old.response_id)+"&announced_at=is.null";
+   const saved=await fetch(url,{method:"PATCH",headers:{...apiHeaders(auth),Prefer:"return=representation"},body:JSON.stringify({response_id:winner.id,participant_name:winner.participant_name,participant_group:winner.participant_group,student_class:winner.student_class,eligible_count:pool.length,drawn_at:new Date().toISOString()})});
+   if(!saved.ok)throw Error("تعذّر حفظ إعادة القرعة ("+saved.status+").");
+   const record=await saved.json();if(!Array.isArray(record)||record.length!==1||record[0].response_id!==winner.id||record[0].announced_at)throw Error("لم يتأكد حفظ النتيجة؛ حدّثي الصفحة.");
+   const disc=card.querySelector(".wheel-disc"),output=card.querySelector(".wheel-winner");disc.style.transform="none";disc.innerHTML=wheelSvg(pool);qualityUnlock();const stop=qualitySpinSound();let done=false;
+   const finish=()=>{if(done)return;done=true;stop();output.innerHTML="🏆 الفائز الجديد: <b>"+esc(winner.participant_name)+"</b>";qualityCelebrate(winner.participant_name,q.group_name);loadWinners()};
+   disc.addEventListener("transitionend",finish,{once:true});requestAnimationFrame(()=>requestAnimationFrame(()=>{disc.style.transform="rotate("+(2160-360*index/pool.length)+"deg)"}));setTimeout(finish,5700);
+  }catch(e){status.textContent="⚠️ "+e.message;controls.forEach(b=>b.disabled=false)}
  });
  list.querySelectorAll("[data-announce]").forEach(button=>button.onclick=async()=>{
   if(!confirm("اعتماد إعلان الفائز نهائيًا؟"))return;
