@@ -83,6 +83,7 @@ const services=[
 {id:'quality',icon:'📊',name:'ميزان الحزم | التقويم الذاتي والجودة',desc:'المجالات الخمسة وبنك الأدلة وخطة التحسين وجاهزية التقويم الخارجي.',tags:['admin','teachers'],active:true},
 {id:'marsad',icon:'🔎',name:'مرصد نور',desc:'متابعة التحضير في منصة نور والأنشطة الداعمة وسجل الدرجات لدى المعلمات.',tags:['admin'],active:true},
 {id:'riwaq',icon:'📖',name:'رِواق الحزم التربوي',desc:'جولات التعلم وجولات التدريس عالية الجودة ومتابعة أثر التحسين.',tags:['teachers','parents','admin'],active:true},
+{id:'kawalees-admin',icon:'🎬',name:'كواليس تدريسية | غرفة الإخراج',desc:'إدارة المنشورات المعرفية ومسارات المجالات ومتابعة الأدلة والأثر.',tags:['admin'],active:true},
 {id:'nabd',icon:'💜',name:'نبض الحزم',desc:'سجل متابعة القائدة للمهام اليومية والأسبوعية والشهرية والحصص الإشرافية.',tags:['admin'],active:true}
 ];
 
@@ -90,6 +91,8 @@ const serviceBinary={clock:document.getElementById('embedded-clock').textContent
 let activeService=null;
 function decodeEmbedded(b64){const raw=atob(b64);return new TextDecoder('utf-8').decode(Uint8Array.from(raw,c=>c.charCodeAt(0)))}
 function openService(s){
+ if(s.id==='kawalees-admin'){window.location.assign('./kawalees-admin.html');return;}
+
  if(s.id==='quality-minute'){window.location.assign('./daqeeqat-jawda.html');return;}
 
  if(s.id==='plan'&&new URLSearchParams(window.location.search).get('legacyPlan')!=='1'){
