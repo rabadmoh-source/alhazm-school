@@ -125,8 +125,8 @@ function card(x){
   visual='<div class="card-visual reference-visual"><span class="media-icon" aria-hidden="true">▤</span><span class="media-label">مرجع أو متطلب استكمال</span></div>';
  }
  const direct=x.kind==="link"&&href?'<a href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">فتح الرابط ↗</a>':x.kind==="file"?'<button data-file="'+x.id+'">معاينة / تنزيل</button>':"";
- const review=role==="admin"?(x.status!=="approved"?'<button class="teal" data-status="'+x.id+':approved">اعتماد</button>':'')+'<button data-edit="'+x.id+'">تعديل</button>':"";
- const manage=role==="admin"?'<details class="manage"><summary>إدارة الشاهد</summary><div class="actions">'+(x.status!=="needs"?'<button data-status="'+x.id+':needs">يحتاج استكمالًا</button>':'')+(x.status!=="pending"?'<button data-status="'+x.id+':pending">إعادة للمراجعة</button>':'')+'<button class="danger" data-delete="'+x.id+'">حذف</button></div></details>':"";
+ const review=role==="admin"?(x.status!=="approved"?'<button class="teal" data-status="'+x.id+':approved">اعتماد</button>':'')+'<button data-edit="'+x.id+'">تعديل</button><button class="danger" data-delete="'+x.id+'" aria-label="حذف الدليل: '+esc(x.title)+'">حذف الدليل</button>':"";
+ const manage=role==="admin"?'<details class="manage"><summary>إدارة الشاهد</summary><div class="actions">'+(x.status!=="needs"?'<button data-status="'+x.id+':needs">يحتاج استكمالًا</button>':'')+(x.status!=="pending"?'<button data-status="'+x.id+':pending">إعادة للمراجعة</button>':'')+'</div></details>':"";
  return '<article class="evidence">'+visual+'<div class="card-body"><div class="actions"><span class="badge '+esc(x.status)+'">'+status+'</span><span class="badge type">'+kind+'</span></div><h4>'+esc(x.title)+'</h4>'+(x.detail?'<p>'+esc(x.detail)+'</p>':"")+(x.source?'<div class="sub">'+esc(x.source)+'</div>':"")+'</div>'+(direct||review?'<div class="card-actions">'+direct+review+'</div>':"")+manage+'</article>';
 }
 function clearFileCache(){
