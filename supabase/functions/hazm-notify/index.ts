@@ -112,6 +112,10 @@ Deno.serve(async(req:Request)=>{
    const claim=await db("hazm_notify_devices?"+uidFilter(id)+"&updated_at=eq."+encodeURIComponent(d.updated_at)+"&or=(last_test_at.is.null,last_test_at.lt."+encodeURIComponent(limit)+")","PATCH",{last_test_at:current.toISOString()},"return=representation");
    if(!claim.length)return fail("انتظري دقيقة قبل إعادة اختبار الإشعار",429);
    try{
+    // Allow the administrator to lock the phone after initiating the cloud test.
+    await new Promise(resolve=>setTimeout(resolve,8000));
+    const currentDevice=await device(id);
+    if(!currentDevice||currentDevice.updated_at!==d.updated_at||!await stillAdmin(id))return fail('أُلغي الاختبار قبل الإرسال',409);
     await send(d.subscription,body.sound!==false,true);
     await db("hazm_notify_devices?"+uidFilter(id)+"&updated_at=eq."+encodeURIComponent(d.updated_at),"PATCH",{test_accepted_at:new Date().toISOString()});
     return res({acceptedByProvider:true});
