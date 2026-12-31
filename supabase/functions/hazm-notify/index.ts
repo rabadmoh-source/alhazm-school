@@ -52,8 +52,8 @@ function cleanSnapshot(value:any){
 }
 function sameSecret(a:string,b:string){const x=new TextEncoder().encode(a),y=new TextEncoder().encode(b);return x.length===y.length&&timingSafeEqual(x,y)}
 const pushReasons=new Set(["BadTtl","BadUrgency","BadWebPushRequest","BadWebPushTopic","VapidPkHashMismatch","IdleTimeout","BadAuthorizationHeader","BadJwtToken","BadVapidPublicKey","BadNotification","BadDeviceToken","Unregistered","TooManyRequests","Forbidden","PayloadTooLarge","ExpiredProviderToken","BadMessageId"]);
-async function send(sub:any,sound:boolean,test=false){
- const c=await keypair();const payload=JSON.stringify({silent:!sound,test});
+async function send(sub:any,sound:boolean,test=false,counts?:{today:number,tomorrow:number,overdue:number}){
+ const c=await keypair();const payload=JSON.stringify({silent:!sound,test,...(counts?{counts:{today:counts.today,tomorrow:counts.tomorrow,overdue:counts.overdue}}:{})});
  let details:any;
  try{
   details=webpush.generateRequestDetails(subscription(sub),payload,{TTL:3600,urgency:test?"high":"normal",vapidDetails:{subject:"https://rabadmoh-source.github.io/alhazm-school/",publicKey:c.vapid_public,privateKey:c.vapid_private}});
@@ -92,7 +92,7 @@ async function dispatch(req:Request){
   if(!claim?.length){skipped++;continue}
   let status="failed";const latest=await pref(id),current=await device(id);
   if(!latest?.enabled||!current||current.updated_at!==d.updated_at||!current.test_accepted_at||!dailyDigest(latest.snapshot,clock.day).total){status="cancelled"}
-  else try{await send(current.subscription,latest.sound_enabled);status="sent";accepted++}catch(e:any){if(e.statusCode===404||e.statusCode===410){status="expired";await db("hazm_notify_devices?"+uidFilter(id)+"&updated_at=eq."+encodeURIComponent(d.updated_at),"DELETE");}}
+  else try{await send(current.subscription,latest.sound_enabled,false,dailyDigest(latest.snapshot,clock.day));status="sent";accepted++}catch(e:any){if(e.statusCode===404||e.statusCode===410){status="expired";await db("hazm_notify_devices?"+uidFilter(id)+"&updated_at=eq."+encodeURIComponent(d.updated_at),"DELETE");}}
   await db("hazm_notify_daily_log?"+uidFilter(id)+"&local_day=eq."+clock.day,"PATCH",{status});
  }
  return res({accepted,skipped});
