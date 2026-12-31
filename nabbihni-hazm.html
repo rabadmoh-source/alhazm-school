@@ -4,9 +4,9 @@
 <style>
 :root{--p:#70558d;--t:#188f90;--bg:#f8f6fb;--text:#25223b}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Tahoma,Arial,sans-serif;line-height:1.8}header{padding:25px;background:linear-gradient(110deg,var(--p),var(--t));color:white}header div,main{max-width:900px;margin:auto}header h1{margin:0;font-size:28px}header p{margin:4px 0}main{padding:16px}section{background:white;border:1px solid #e3dceb;padding:18px;border-radius:14px;margin:0 0 14px}h2{font-size:20px;margin:0 0 9px}p{margin:8px 0}button,a.button{border:0;border-radius:9px;background:var(--p);color:white;padding:10px 16px;font:inherit;font-weight:bold;cursor:pointer;text-decoration:none;display:inline-block}button:disabled{opacity:.6;cursor:wait}label{display:block;margin:8px 0}input{width:100%;max-width:440px;border:1px solid #ccc;border-radius:8px;padding:10px;font:inherit}a{color:var(--p)}.toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.note{background:#f1edf8;padding:12px;border-radius:9px}.item{padding:10px 0;border-bottom:1px solid #eee}.item:last-child{border:0}.sub{font-size:14px;color:#655d73}.count{display:inline-block;background:#ece5f5;color:var(--p);padding:0 10px;border-radius:20px;margin-inline-start:7px}.warning{color:#a45119}.danger{color:#a32c42}footer{text-align:center;padding:15px;color:#655d73;font-size:13px}[hidden]{display:none!important}
 </style></head><body><header><div><h1>🔔 نبّهني يا حزم</h1><p>متابعة مواعيد الإنماء المهني</p></div></header>
-<main><section class="note"><strong>تجربة الإشعار السحابي — الإرسال اليومي متوقف.</strong><p>يمكنك اختبار وصول إشعار حقيقي إلى هاتفك. لا تُنقل مواعيدك إلى السحابة إلا عند الضغط على مزامنة السجل، ولا يتغير سجل الإنماء الأصلي.</p></section>
+<main><section class="note"><strong id="dailyBanner">نبّهني يا حزم — التذكير الذكي</strong><p>تذكير صباحي واحد عند وجود مواعيد اليوم أو الغد أو متابعة متأخرة. لا تُرسل أسماء البرامج في الإشعار، ولا يتغير سجل الإنماء الأصلي.</p></section>
 <section id="loginPanel"><h2>دخول الإدارة</h2><form id="loginForm"><label>البريد الإلكتروني<input id="email" type="email" autocomplete="username" required></label><label>كلمة المرور<input id="password" type="password" autocomplete="current-password" required></label><button type="submit">دخول</button></form><p id="loginMsg" role="status"></p></section>
-<div id="private" hidden><section><h2>إعداد الهاتف</h2><p>على الآيفون افتحي الصفحة في Safari، ثم المشاركة ← إضافة إلى الشاشة الرئيسية. افتحي الأيقونة وسجّلي الدخول، ثم اضغطي إرسال إشعار تجريبي.</p><label style="display:flex;align-items:center;gap:8px"><input id="sound" type="checkbox" checked style="width:auto">طلب صوت الإشعار (بحسب إعدادات الهاتف)</label><div class="toolbar"><button id="test" disabled>🔔 إرسال إشعار تجريبي سحابي</button><button id="disable" class="secondary">إلغاء اشتراك الجهاز</button><button id="logout">خروج</button></div><p id="testStatus" role="status">جارٍ تجهيز خدمة الإشعارات...</p><p class="sub">تنبيه واحد عند الاختبار؛ لا توجد تذكيرات مجدولة خلال التجربة.</p></section><section><h2>سجل المواعيد</h2><p>لربط المواعيد الفعلية، افتحي هذه الصفحة من الجهاز الذي تُحدّثين عليه سجل الإنماء واضغطي مزامنة. تُحفظ نسخة خاصة من حقول الموعد والحالة فقط؛ لا تُرفع الملاحظات أو أسماء المنفذات.</p><div class="toolbar"><button id="sync" disabled>☁ مزامنة من هذا الجهاز</button><button id="refresh">تحديث العرض</button></div><p id="status" role="status"></p></section>
+<div id="private" hidden><section><h2>إعداد الهاتف</h2><p>على الآيفون افتحي الصفحة في Safari، ثم المشاركة ← إضافة إلى الشاشة الرئيسية. افتحي الأيقونة وسجّلي الدخول، ثم اضغطي إرسال إشعار تجريبي.</p><label style="display:flex;align-items:center;gap:8px"><input id="sound" type="checkbox" checked style="width:auto">طلب صوت الإشعار (بحسب إعدادات الهاتف)</label><div class="toolbar"><button id="test" disabled>🔔 إرسال إشعار تجريبي سحابي</button><button id="disable" class="secondary">إلغاء اشتراك الجهاز</button><button id="logout">خروج</button></div><p id="testStatus" role="status">جارٍ تجهيز خدمة الإشعارات...</p><p class="sub">تنبيه واحد عند الاختبار. يمكنك إيقاف التذكير اليومي دون إلغاء اشتراك الهاتف.</p></section><section><h2>التذكير الصباحي</h2><p id="dailyStatus" role="status">جارٍ التحقق من الإعدادات...</p><label for="hour">وقت التنبيه بتوقيت عمان</label><select id="hour" style="font:inherit;padding:8px;border:1px solid #ddd;border-radius:8px;width:100%;max-width:440px"><option value="6">٦ صباحًا</option><option value="7" selected>٧ صباحًا</option><option value="8">٨ صباحًا</option><option value="9">٩ صباحًا</option><option value="10">١٠ صباحًا</option></select><div class="toolbar" style="margin-top:12px"><button id="enableDaily" disabled>تفعيل التذكير / حفظ الإعدادات</button><button id="pauseDaily" disabled>إيقاف التذكير</button></div><p id="dailyMsg" role="status" class="sub"></p></section><section><h2>سجل المواعيد</h2><p>لربط المواعيد الفعلية، افتحي هذه الصفحة من الجهاز الذي تُحدّثين عليه سجل الإنماء واضغطي مزامنة. تُحفظ نسخة خاصة من اسم البرنامج والموعد والحالة فقط؛ لا تُرفع الملاحظات أو أسماء المنفذات. كرري المزامنة بعد تعديل السجل الأصلي لتحديث التنبيهات.</p><div class="toolbar"><button id="sync" disabled>☁ مزامنة من هذا الجهاز</button><button id="refresh">تحديث العرض</button></div><p id="status" role="status"></p></section>
 <section><h2>مواعيد اليوم <span class="count" id="todayCount"></span></h2><div id="today"></div></section>
 <section><h2>مواعيد الغد <span class="count" id="tomorrowCount"></span></h2><div id="tomorrow"></div></section>
 <section><h2 class="danger">متابعة متأخرة <span class="count" id="overdueCount"></span></h2><div id="overdue"></div></section>
@@ -29,12 +29,33 @@ async function prepare(){
  $('test').disabled=true;
  if(!cloud?.publicKey||!('serviceWorker' in navigator)||!('PushManager' in window)){ $('testStatus').textContent='لتجربة الآيفون، أضيفي الصفحة إلى الشاشة الرئيسية وافتحيها من الأيقونة.';return }
  try{
-  await navigator.serviceWorker.register('./nabbihni-sw.js?v=2',{scope:'./nabbihni-hazm.html'});
+  await navigator.serviceWorker.register('./nabbihni-sw.js?v=3',{scope:'./nabbihni-hazm.html'});
   registration=await Promise.race([navigator.serviceWorker.ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('تعذر تهيئة الإشعار، أعيدي فتح الأيقونة')),15000))]);
   $('test').disabled=false;
   $('testStatus').textContent='خدمة الإرسال جاهزة لطلب الاختبار. اضغطي الزر للسماح بالإشعار وإرساله.';
  }catch(e){$('testStatus').textContent=e.message}
 }
+async function renderDaily(){
+ const p=cloud?.preferences;
+ $('dailyBanner').textContent=p?.enabled?'التذكير الصباحي مفعّل':'التذكير الصباحي متوقف';
+ $('hour').value=String(p?.morning_hour||7);
+ $('sound').checked=p?.sound_enabled!==false;
+ $('pauseDaily').disabled=!p?.enabled;
+ let sub=null;try{sub=await registration?.pushManager.getSubscription()}catch{}
+ const ready=!!(cloud?.testAccepted&&p?.synced_at&&sub);
+ $('enableDaily').disabled=!ready;
+ $('dailyStatus').textContent=p?.enabled?'التذكير مفعّل — الموعد '+p.morning_hour+':00 صباحًا بتوقيت عمان.':!p?.synced_at?'زامني المواعيد من الجهاز الأصلي أولًا.':!cloud?.testAccepted?'اختبري الإشعار على الهاتف أولًا.':!sub?'افتحي أيقونة نبّهني على الهاتف لإدارة التذكير.':'جاهز للتفعيل — اختاري الوقت والصوت.';
+}
+async function saveDaily(enabled){
+ $('enableDaily').disabled=true;$('pauseDaily').disabled=true;
+ try{
+  const sub=await registration?.pushManager.getSubscription();
+  await notify('settings',{enabled,sound:$('sound').checked,hour:Number($('hour').value),endpoint:sub?.endpoint||''});
+  await refresh();$('dailyMsg').textContent=enabled?'تم حفظ التذكير الصباحي.':'تم إيقاف التذكير الصباحي.';
+ }catch(e){await renderDaily();$('dailyMsg').textContent=e.message}
+}
+$('enableDaily').onclick=()=>saveDaily(true);
+$('pauseDaily').onclick=()=>saveDaily(false);
 async function refresh(){
  if(!admin||!await verify()){setAdmin(false);$('loginMsg').textContent='يرجى تسجيل الدخول مجددًا.';return}
  $('sync').disabled=true;
@@ -55,7 +76,7 @@ async function refresh(){
   render(reminders(rows));
   $('sync').disabled=!localSnapshot||!!latest&&Date.parse(sourceUpdatedAt)<=Date.parse(latest);
   $('status').textContent='تاريخ عمان: '+omanDay()+' — '+(useLocal?'توجد تعديلات محلية أحدث من السحابة.':latest?'تظهر النسخة السحابية المحفوظة.':local?'تظهر النسخة المحلية.':'لا توجد نسخة سحابية أو محلية على جهازك؛ زامني من الجهاز الأصلي.');
-  if(!registration)await prepare();
+  if(!registration)await prepare();await renderDaily();
  }catch(e){$('status').textContent=e.message;$('testStatus').textContent='تعذر تجهيز الخدمة: '+e.message;}
 }
 $('sync').onclick=async()=>{if(!admin||!localSnapshot||!sourceUpdatedAt)return;$('sync').disabled=true;try{await notify('sync',{snapshot:localSnapshot,sourceUpdatedAt});await refresh();$('status').textContent='تم حفظ نسخة المواعيد السحابية لهذا الحساب.'}catch(e){$('status').textContent=e.message;await refresh()}};
@@ -71,10 +92,10 @@ $('test').onclick=async()=>{
   await notify('register',{subscription:sub.toJSON()});
   $('testStatus').textContent='جارٍ إرسال الاختبار السحابي خلال نحو 8 ثوانٍ؛ يمكنكِ إقفال الشاشة الآن.';
   const response=await notify('test',{endpoint:sub.endpoint,sound:$('sound').checked});
-  $('testStatus').textContent=response.acceptedByProvider?'قبل مزود الإشعارات طلب الاختبار. تحققي من وصول الإشعار في شاشة القفل أو مركز الإشعارات.':'تعذر تأكيد قبول طلب الإشعار.';
+  $('testStatus').textContent=response.acceptedByProvider?'قبل مزود الإشعارات طلب الاختبار. تحققي من وصول الإشعار في شاشة القفل أو مركز الإشعارات.':'تعذر تأكيد قبول طلب الإشعار.';cloud=await notify('status');await renderDaily();
  }catch(e){$('testStatus').textContent=e.message+' — تحققي من إذن التنبيهات وفتح الأيقونة من الشاشة الرئيسية.'}
  finally{$('test').disabled=false}
 };
-$('disable').onclick=async()=>{if(!admin)return;try{await notify('disable');const sub=await registration?.pushManager.getSubscription();if(sub)await sub.unsubscribe();$('testStatus').textContent='أُلغي اشتراك حسابك في التنبيهات.'}catch(e){$('testStatus').textContent=e.message}};
+$('disable').onclick=async()=>{if(!admin)return;try{await notify('disable');const sub=await registration?.pushManager.getSubscription();if(sub)await sub.unsubscribe();await refresh();$('testStatus').textContent='أُلغي اشتراك حسابك في التنبيهات.'}catch(e){$('testStatus').textContent=e.message}};
 if(new URLSearchParams(location.search).get('visitor')==='1'){ $('loginPanel').hidden=true;$('private').hidden=true; }else if(await verify()){setAdmin(true);await refresh()}
 </script></body></html>
