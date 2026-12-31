@@ -1,0 +1,19 @@
+{
+  "name": "نبّهني يا حزم",
+  "short_name": "نبّهني",
+  "id": "./nabbihni-hazm.html",
+  "start_url": "./nabbihni-hazm.html",
+  "scope": "./",
+  "display": "standalone",
+  "lang": "ar",
+  "dir": "rtl",
+  "theme_color": "#70558d",
+  "background_color": "#f9f8fc",
+  "icons": [
+    {
+      "src": "./alhazm-school-logo.png",
+      "sizes": "any",
+      "type": "image/png"
+    }
+  ]
+}

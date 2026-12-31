@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {reminders,omanDay,validDay,shiftDay,mergeRecords} from '../nabbihni-rules.mjs';
+assert.equal(omanDay(new Date('2026-12-31T20:00:00Z')),'2027-01-01');
+assert.equal(shiftDay('2026-12-31',1),'2027-01-01');
+assert.equal(validDay('2027-02-30'),false);
+const r=(id,date,execution='',evaluation='')=>({id,program:id,plannedDate:date,execution,evaluation});
+const groups=reminders([r('a','2026-12-31'),r('b','2027-01-01'),r('c','2026-12-30','تم التنفيذ'),r('d','2026-12-30','تم التنفيذ','تم التقييم'),r('e',''),r('f','2027-01-02')],'2026-12-31');
+assert.deepEqual(Object.fromEntries(Object.entries(groups).map(([k,v])=>[k,v.map(x=>x.id)])),{today:['a'],tomorrow:['b'],overdue:['c'],upcoming:['f'],undated:['e']});
+assert.equal(mergeRecords([r('a','')],{records:[r('a','2027-01-01')]} )[0].plannedDate,'2027-01-01');
+console.log('Reminder rules passed');
