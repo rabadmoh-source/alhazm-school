@@ -8,14 +8,14 @@ function validDay(s){if(typeof s!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s))retu
 function shift(day,n){const d=new Date(day+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)}
 export function dailyDigest(rows,day){
  if(!validDay(day))throw Error('invalid day');
- const yesterday=shift(day,-1),tomorrow=shift(day,1),out={today:0,tomorrow:0,overdue:0};
+ const tomorrow=shift(day,1),out={today:0,tomorrow:0,overdue:0};
  for(const r of rows){
   if(!validDay(r.plannedDate))continue;
   const executed=r.execution==='تم التنفيذ',evaluated=r.evaluation==='تم التقييم';
   if(executed&&evaluated)continue;
   if(r.plannedDate===day)out.today++;
   else if(!executed&&r.plannedDate===tomorrow)out.tomorrow++;
-  else if(r.plannedDate===yesterday)out.overdue++;
+  else if(r.plannedDate<day)out.overdue++;
  }
  return {...out,total:out.today+out.tomorrow+out.overdue};
 }
