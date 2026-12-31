@@ -12,7 +12,9 @@ create table public.hazm_notify_preferences (
 create table public.hazm_notify_devices (
  owner_id uuid primary key references auth.users(id) on delete cascade,
  subscription jsonb not null check (jsonb_typeof(subscription)='object'),
- updated_at timestamptz not null default now()
+ updated_at timestamptz not null default now(),
+ last_test_at timestamptz,
+ test_accepted_at timestamptz
 );
 create table public.hazm_notify_daily_log (
  owner_id uuid not null references auth.users(id) on delete cascade,
