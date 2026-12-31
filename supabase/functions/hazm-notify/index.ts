@@ -51,9 +51,34 @@ function cleanSnapshot(value:any){
  });
 }
 function sameSecret(a:string,b:string){const x=new TextEncoder().encode(a),y=new TextEncoder().encode(b);return x.length===y.length&&timingSafeEqual(x,y)}
+const pushReasons=new Set(["BadTtl","BadUrgency","BadWebPushRequest","BadWebPushTopic","VapidPkHashMismatch","IdleTimeout","BadAuthorizationHeader","BadJwtToken","BadVapidPublicKey","BadNotification","BadDeviceToken","Unregistered","TooManyRequests","Forbidden","PayloadTooLarge","ExpiredProviderToken","BadMessageId"]);
 async function send(sub:any,sound:boolean,test=false){
  const c=await keypair();const payload=JSON.stringify({silent:!sound,test});
- return webpush.sendNotification(subscription(sub),payload,{TTL:3600,urgency:"normal",topic:"hazm-reminder",vapidDetails:{subject:"https://rabadmoh-source.github.io/alhazm-school/",publicKey:c.vapid_public,privateKey:c.vapid_private},timeout:10000});
+ let details:any;
+ try{
+  details=webpush.generateRequestDetails(subscription(sub),payload,{TTL:3600,urgency:"normal",topic:"hazm-reminder",vapidDetails:{subject:"https://rabadmoh-source.github.io/alhazm-school/",publicKey:c.vapid_public,privateKey:c.vapid_private}});
+ }catch(e:any){
+  const code=typeof e?.code==="string"&&/^ERR_[A-Z0-9_]{1,70}$/.test(e.code)?e.code:"unknown";
+  console.warn("hazm-notify push generation failed",code);
+  throw Object.assign(new Error("Push generation failed"),{stage:"generate"});
+ }
+ const headers=new Headers();
+ for(const [key,value] of Object.entries(details.headers))if(!["content-length","host","connection"].includes(key.toLowerCase()))headers.set(key,String(value));
+ let response:Response;
+ try{
+  response=await fetch(details.endpoint,{method:details.method,headers,body:new Uint8Array(details.body),redirect:"error",signal:AbortSignal.timeout(10000)});
+ }catch(e:any){
+  console.warn("hazm-notify push transport failed",e?.name==="TimeoutError"?"timeout":"network");
+  throw Object.assign(new Error("Push transport failed"),{stage:"transport"});
+ }
+ if(!response.ok){
+  let reason="unknown";
+  try{const data=await response.json();if(pushReasons.has(data?.reason))reason=data.reason}catch{}
+  console.warn("hazm-notify push provider rejected",response.status,reason);
+  throw Object.assign(new Error("Push provider rejected"),{statusCode:response.status,stage:"provider",reason});
+ }
+ console.info("hazm-notify push provider accepted",response.status);
+ return response.status;
 }
 async function dispatch(req:Request){
  const c=await cfg();if(!sameSecret(req.headers.get("x-hazm-job")||"",c.job_token))return fail("Unauthorized",401);
@@ -119,7 +144,7 @@ Deno.serve(async(req:Request)=>{
     await send(d.subscription,body.sound!==false,true);
     await db("hazm_notify_devices?"+uidFilter(id)+"&updated_at=eq."+encodeURIComponent(d.updated_at),"PATCH",{test_accepted_at:new Date().toISOString()});
     return res({acceptedByProvider:true});
-   }catch(e:any){if(e.statusCode===404||e.statusCode===410){await db("hazm_notify_devices?"+uidFilter(id)+"&updated_at=eq."+encodeURIComponent(d.updated_at),"DELETE");}return fail("لم يقبل مزود الإشعارات الطلب؛ تحققي من اشتراك الجهاز",502)}
+   }catch(e:any){if(e.statusCode===404||e.statusCode===410){await db("hazm_notify_devices?"+uidFilter(id)+"&updated_at=eq."+encodeURIComponent(d.updated_at),"DELETE");}return fail(e.statusCode===404||e.statusCode===410?"انتهى اشتراك الجهاز؛ أعيدي تسجيله":e.stage==="provider"?"رفض مزود الإشعارات الطلب (رمز "+e.statusCode+(e.reason!=="unknown"?"، "+e.reason:"")+")":e.stage==="generate"?"تعذر تجهيز الإشعار المشفر":e.stage==="transport"?"تعذر اتصال الخادم بمزود الإشعارات":"تعذر إكمال اختبار الإشعار",502)}
   }
   if(body.action==="settings"){
    if(typeof body.enabled!=="boolean"||typeof body.sound!=="boolean"||![6,7,8,9,10].includes(body.hour))return fail("إعدادات غير صالحة");
