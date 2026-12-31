@@ -56,7 +56,7 @@ async function send(sub:any,sound:boolean,test=false){
  const c=await keypair();const payload=JSON.stringify({silent:!sound,test});
  let details:any;
  try{
-  details=webpush.generateRequestDetails(subscription(sub),payload,{TTL:3600,urgency:"normal",topic:"hazm-reminder",vapidDetails:{subject:"https://rabadmoh-source.github.io/alhazm-school/",publicKey:c.vapid_public,privateKey:c.vapid_private}});
+  details=webpush.generateRequestDetails(subscription(sub),payload,{TTL:3600,urgency:test?"high":"normal",vapidDetails:{subject:"https://rabadmoh-source.github.io/alhazm-school/",publicKey:c.vapid_public,privateKey:c.vapid_private}});
  }catch(e:any){
   const code=typeof e?.code==="string"&&/^ERR_[A-Z0-9_]{1,70}$/.test(e.code)?e.code:"unknown";
   console.warn("hazm-notify push generation failed",code);
