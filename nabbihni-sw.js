@@ -1,10 +1,12 @@
-// Scoped to the private reminders page; no caching or changes to other portal pages.
+// No caching or changes to other portal pages.
+self.addEventListener('install',event=>{event.waitUntil(self.skipWaiting())});
+self.addEventListener('activate',event=>{event.waitUntil(self.clients.claim())});
 self.addEventListener('push', event => {
-  let silent = false;
-  try { silent = event.data?.json()?.silent === true; } catch { /* use normal OS notification settings */ }
+  let payload={};
+  try { payload=event.data?.json()||{}; } catch { /* generic notification */ }
   event.waitUntil(self.registration.showNotification('نبّهني يا حزم', {
-    body:'لديكِ متابعة إدارية. افتحي نافذة التنبيهات للاطلاع.',
-    tag:'hazm-reminder', silent, icon:'./alhazm-school-logo.png'
+    body:payload.test?'وصل إشعار الحزم التجريبي.':'لديكِ متابعة إدارية. افتحي نافذة التنبيهات للاطلاع.',
+    tag:payload.test?'hazm-test':'hazm-reminder', silent:payload.silent===true, icon:'./alhazm-school-logo.png'
   }));
 });
 self.addEventListener('notificationclick',event=>{
